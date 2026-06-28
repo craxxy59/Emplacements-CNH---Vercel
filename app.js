@@ -52,7 +52,8 @@
     currentUser: null,
     planView: 'map',
     editingId: null,
-    remoteMode: false
+    remoteMode: false,
+    localStorageWarned: false
   };
 
   const els = {};
@@ -131,11 +132,42 @@
     saveLocalData();
   }
 
+  function makeLightBoat(boat) {
+    if (!boat) return boat;
+    const copy = { ...boat };
+    if (copy.photoData && String(copy.photoData).length > 1200) {
+      copy.photoData = '';
+      copy.photoLocalOnly = true;
+    }
+    return copy;
+  }
+
   function saveLocalData() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ boats: state.boats, profiles: state.profiles }, null, 2));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ boats: state.boats, profiles: state.profiles }));
+      state.localStorageWarned = false;
+      return true;
     } catch (error) {
-      toast('Impossible d’enregistrer localement : stockage plein ou désactivé.', 'error');
+      try {
+        // Secours : les grosses photos base64 peuvent remplir le stockage local du téléphone.
+        // On garde les données importantes en local, mais sans les photos lourdes.
+        const lightData = {
+          boats: state.boats.map(makeLightBoat),
+          profiles: state.profiles
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(lightData));
+        if (!state.localStorageWarned) {
+          toast('Stockage local presque plein : données gardées, photos synchronisées sur Vercel.', 'error');
+          state.localStorageWarned = true;
+        }
+        return true;
+      } catch (_) {
+        if (!state.localStorageWarned) {
+          toast('Stockage local plein : synchronisation Vercel uniquement.', 'error');
+          state.localStorageWarned = true;
+        }
+        return false;
+      }
     }
   }
 
@@ -700,16 +732,43 @@
     renderAll();
   }
 
-  function handlePhoto(event) {
+  function resizeImageFile(file, maxWidth = 900, quality = 0.72) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Lecture photo impossible'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('Photo invalide'));
+        img.onload = () => {
+          const scale = Math.min(1, maxWidth / Math.max(img.width, img.height));
+          const width = Math.max(1, Math.round(img.width * scale));
+          const height = Math.max(1, Math.round(img.height * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function handlePhoto(event) {
     const file = event.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const value = reader.result;
+    try {
+      const value = await resizeImageFile(file);
       setField('boatPhotoData', value);
       if (els.boatPhotoPreview) els.boatPhotoPreview.src = value;
-    };
-    reader.readAsDataURL(file);
+      toast('Photo compressée et ajoutée.', 'success');
+    } catch (error) {
+      toast(error.message || 'Impossible de charger la photo.', 'error');
+    } finally {
+      event.target.value = '';
+    }
   }
 
   function removePhoto() {
