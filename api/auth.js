@@ -1,5 +1,5 @@
 const crypto = require('crypto');
-const { list, put } = require('@vercel/blob');
+const { list, put, get } = require('@vercel/blob');
 
 const KEY = 'cnh-marina-auth/password-record.json';
 const DEFAULT_HASHES = {
@@ -7,7 +7,7 @@ const DEFAULT_HASHES = {
   manager: '7ca7991ff7b32be24a58293e79e479b50089e87e140084bb861ff28d32d4aaeb',
   admin: 'cd057980c403b7ab2f03e22c1557e518270031a81487a6117acc19611dd72b6b'
 };
-const DEFAULT_PASSWORDS = { readonly: 'CNH2026', manager: 'CNH', admin: 'CNHardelot' };
+const DEFAULT_PASSWORDS = { readonly: 'CNH', manager: 'CNH2026', admin: 'CNH@rdelot' };
 const DEBUG_HASH = 'c8104025419867191ab0ee142df9195d21d07675da50d9afe3e6f24d60104575';
 
 function jsonResponse(res, status, body) {
@@ -22,6 +22,16 @@ function jsonResponse(res, status, body) {
 function sha256(value) { return crypto.createHash('sha256').update(String(value || ''), 'utf8').digest('hex'); }
 function getSecret() { return process.env.CNH_AUTH_SECRET || process.env.BLOB_READ_WRITE_TOKEN || 'cnh-vercel-dev-secret'; }
 function getEncryptionKey() { return crypto.createHash('sha256').update(getSecret(), 'utf8').digest(); }
+function blobOptions(extra = {}) {
+  const token = process.env.BLOB_READ_WRITE_TOKEN;
+  const oidcToken = process.env.VERCEL_OIDC_TOKEN;
+  const storeId = process.env.BLOB_STORE_ID;
+  return {
+    ...extra,
+    ...(token ? { token } : {}),
+    ...(oidcToken && storeId ? { oidcToken, storeId } : {})
+  };
+}
 function encryptText(value) {
   const iv = crypto.randomBytes(12);
   const cipher = crypto.createCipheriv('aes-256-gcm', getEncryptionKey(), iv);
@@ -50,12 +60,22 @@ function verifyToken(token) {
 }
 async function readJsonBlob() {
   try {
-    const result = await list({ prefix: KEY, limit: 1 });
+    const result = await list(blobOptions({ prefix: KEY, limit: 1 }));
     const blob = result.blobs.find((item) => item.pathname === KEY) || result.blobs[0];
-    if (!blob?.url) return null;
-    const response = await fetch(`${blob.url}?t=${Date.now()}`, { cache: 'no-store' });
-    if (!response.ok) return null;
-    return response.json();
+    if (!blob) return null;
+
+    const blobData = await get(KEY, blobOptions({ access: 'private' })).catch(async () => get(blob.url || KEY, blobOptions({ access: 'public' })));
+    if (blobData?.stream) {
+      const response = new Response(blobData.stream);
+      return response.json();
+    }
+
+    if (blob.url) {
+      const response = await fetch(`${blob.url}?t=${Date.now()}`, { cache: 'no-store' });
+      if (!response.ok) return null;
+      return response.json();
+    }
+    return null;
   } catch (error) {
     // Si Vercel Blob est vide ou pas encore prêt, on revient aux mots de passe par défaut.
     return null;
@@ -92,13 +112,13 @@ async function getPasswordRecord() {
   return { hashes: { ...DEFAULT_HASHES }, passwords: { ...DEFAULT_PASSWORDS } };
 }
 async function savePasswordRecordFromPasswords(passwords) {
-  await put(KEY, JSON.stringify(buildRecordFromPasswords(passwords)), {
-    access: 'public',
+  await put(KEY, JSON.stringify(buildRecordFromPasswords(passwords)), blobOptions({
+    access: 'private',
     allowOverwrite: true,
     addRandomSuffix: false,
     contentType: 'application/json',
     cacheControlMaxAge: 60
-  });
+  }));
 }
 function assertAdmin(token) { const auth = verifyToken(token); return auth && ['admin', 'debug'].includes(auth.role) ? auth : null; }
 

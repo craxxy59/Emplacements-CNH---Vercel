@@ -147,14 +147,15 @@
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ boats: state.boats, profiles: state.profiles })
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.ok === false) throw new Error(data.message || data.error || `HTTP ${res.status}`);
       state.remoteMode = true;
       if (showToast) toast('Données synchronisées entre les appareils.', 'success');
       updateSyncPill();
       return true;
     } catch (error) {
       state.remoteMode = false;
-      if (showToast) toast('Sauvegarde locale OK, mais synchronisation Netlify indisponible.', 'error');
+      if (showToast) toast(`Sauvegarde locale OK, mais synchro Vercel indisponible : ${error.message}`, 'error');
       updateSyncPill();
       return false;
     }
@@ -180,7 +181,7 @@
     state.profiles = Array.isArray(data.profiles) ? data.profiles : [];
     saveLocalData();
     renderAll();
-    if (showToast) toast('Données récupérées depuis Netlify.', 'success');
+    if (showToast) toast('Données récupérées depuis Vercel.', 'success');
     updateSyncPill();
     return true;
   }
