@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0d2740" />
+    <meta
+      name="description"
+      content="Application PWA professionnelle de gestion des emplacements bateaux du Club Nautique d'Hardelot Plage."
+    />
+    <title>CNH • Marina Manager</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/assets/favicon.png" type="image/png" />
+    <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="CNH" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+    <div id="authView" class="auth-layout">
+      <section class="auth-hero">
+        <div class="brand-lockup">
+          <div class="brand-logo brand-logo-fallback" aria-label="CNH">CNH</div>
+          <div>
+            <p class="eyebrow">Club Nautique d’Hardelot Plage</p>
+            <h1>Gestion des emplacements CNH</h1>
+          </div>
+        </div>
+
+        <section class="hero-club-strip glass-card">
+          <div class="club-strip-grid">
+            <div>
+              <span class="mini-label light-label">Adresse</span>
+              <strong>Base de glisse Georges Pernoud</strong>
+              <div>62152 Neufchâtel Hardelot</div>
+            </div>
+            <div>
+              <span class="mini-label light-label">Contact</span>
+              <strong><a href="tel:0391214432">03 91 21 44 32</a></strong>
+              <div><a href="mailto:contact@cnhardelot.fr">contact@cnhardelot.fr</a></div>
+            </div>
+            <div>
+              <span class="mini-label light-label">Club</span>
+              <strong>Depuis 1966</strong>
+              <div>Voile & activités nautiques</div>
+            </div>
+          </div>
+          <div class="hero-link-row">
+            <a class="ghost-link" href="https://basedeglissehardelot.fr/activites/le-club-nautique-dhardelot/" target="_blank" rel="noreferrer">Site du club</a>
+            <a class="ghost-link" href="https://www.ville-neufchatel-hardelot.fr/loisirs-et-decouvertes/webcam/" target="_blank" rel="noreferrer">Webcam</a>
+            <a class="ghost-link" href="https://marine.meteoconsult.fr/meteo-marine/bulletin-detaille/spot-de-glisse-428/previsions-meteo-hardelot-plage-aujourdhui" target="_blank" rel="noreferrer">Météo marine</a>
+          </div>
+        </section>
+
+      </section>
+
+      <section class="auth-panel">
+        <div class="auth-card panel-surface">
+          <div class="panel-head compact-head">
+            <div>
+              <p class="eyebrow">Connexion sécurisée</p>
+              <h2>Accéder à l’application</h2>
+              <p id="modeBadge" class="subtle-text"></p>
+            </div>
+          </div>
+
+          <form id="loginForm" class="stack-form">
+            <div class="field-group">
+              <label for="loginPassword">Mot de passe d'accès</label>
+              <input id="loginPassword" name="loginPassword" type="password" autocomplete="current-password" required placeholder="Mot de passe" />
+            </div>
+            <button type="submit" class="primary-button wide">Accéder à l'application</button>
+          </form>
+
+
+        </div>
+      </section>
+    </div>
+
+    <div id="sidebarBackdrop" class="sidebar-backdrop hidden" aria-hidden="true"></div>
+
+    <div id="appView" class="app-shell hidden">
+      <aside id="sidebar" class="sidebar" aria-label="Menu principal">
+        <div class="sidebar-head">
+          <div class="brand-mini">
+            <div class="sidebar-logo sidebar-logo-fallback" aria-label="CNH">CNH</div>
+            <div>
+              <p class="eyebrow">CNH</p>
+              <strong>Marina Manager</strong>
+            </div>
+          </div>
+          <button type="button" id="sidebarClose" class="sidebar-close" aria-label="Fermer le menu">×</button>
+        </div>
+
+        <div class="sidebar-account panel-dark">
+          <div class="sidebar-user">
+            <div>
+              <small>Connecté en tant que</small>
+              <strong id="userDisplayName">—</strong>
+              <div class="muted-line" id="userDisplayRole">—</div>
+            </div>
+            <span id="syncPill" class="sync-pill">—</span>
+          </div>
+          <button id="logoutButton" type="button" class="ghost-button wide light-ghost sidebar-logout">🚪 Déconnexion</button>
+        </div>
+
+        <nav class="sidebar-nav" aria-label="Navigation principale">
+          <button class="nav-button active" data-tab-target="dashboardTab">Plan & emplacements</button>
+          <button class="nav-button" data-tab-target="fleetTab">⛵ Bateaux</button>
+          <button class="nav-button admin-only" data-tab-target="adminTab">⚙️ Administration</button>
+        </nav>
+
+        <div class="sidebar-scroll panel-dark">
+          <div id="sidebarZoneStats" class="sidebar-zone-stats"></div>
+        </div>
+      </aside>
+
+      <main class="workspace">
+        <header class="workspace-header">
+          <button type="button" id="sidebarToggle" class="sidebar-toggle" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="sidebar">
+            <span class="sidebar-toggle-bar"></span>
+            <span class="sidebar-toggle-bar"></span>
+            <span class="sidebar-toggle-bar"></span>
+          </button>
+          <div class="workspace-header-main">
+            <p class="eyebrow">Pilotage du parc nautique</p>
+            <h2 id="workspaceTitle">Tableau de bord</h2>
+            <p class="subtle-text" id="workspaceSubtitle">
+              Vue temps réel des emplacements, des bateaux et des données propriétaires.
+            </p>
+          </div>
+          <div class="header-actions">
+            <button id="refreshButton" class="secondary-button">🔄 Synchroniser</button>
+            <button id="exportButton" class="secondary-button">Exporter JSON</button>
+            <button id="excelExportButton" class="secondary-button">Exporter Excel</button>
+            <button id="googleSheetsExportButton" class="secondary-button">Exporter 🟢 Google Sheets</button>
+            <label for="importInput" class="secondary-button clickable manage-only">Importer</label>
+            <input id="importInput" type="file" accept="application/json" hidden />
+            <button id="openCreateBoatButton" class="primary-button manage-only">＋ Nouvelle fiche</button>
+          </div>
+        </header>
+
+        <nav class="mobile-section-bar" aria-label="Navigation mobile des sections">
+          <button type="button" class="mobile-section-button" data-tab-target="dashboardTab">🗺️ Plan</button>
+          <button type="button" class="mobile-section-button" data-tab-target="fleetTab">⛵ Bateaux</button>
+          <button type="button" class="mobile-section-button admin-only" data-tab-target="adminTab">🔐 Admin</button>
+          <button type="button" id="mobileLogoutButton" class="mobile-section-button danger">🚪 Quitter</button>
+        </nav>
+
+        <section class="club-quickbar panel-surface">
+          <div class="quickbar-item">
+            <span class="mini-label">Club</span>
+            <strong>CNH • Hardelot Plage</strong>
+            <small>Base de glisse Georges Pernoud</small>
+          </div>
+          <div class="quickbar-item">
+            <span class="mini-label">Téléphone</span>
+            <a href="tel:0391214432">03 91 21 44 32</a>
+            <small>Contact direct club</small>
+          </div>
+          <div class="quickbar-item">
+            <span class="mini-label">Email</span>
+            <a href="mailto:contact@cnhardelot.fr">contact@cnhardelot.fr</a>
+            <small>Support / infos membres</small>
+          </div>
+          <div class="quickbar-item links">
+            <span class="mini-label">Accès rapides</span>
+            <div class="quick-links">
+              <a href="https://basedeglissehardelot.fr/activites/le-club-nautique-dhardelot/" target="_blank" rel="noreferrer">Site</a>
+              <a href="https://www.ville-neufchatel-hardelot.fr/loisirs-et-decouvertes/webcam/" target="_blank" rel="noreferrer">Webcam</a>
+              <a href="https://marine.meteoconsult.fr/meteo-marine/bulletin-detaille/spot-de-glisse-428/previsions-meteo-hardelot-plage-aujourdhui" target="_blank" rel="noreferrer">Météo</a>
+            </div>
+          </div>
+        </section>
+
+        <section class="stats-row" aria-label="Indicateurs CNH">
+          <article class="stat-card ocean">
+            <span>Places totales</span>
+            <strong id="statTotalSpots">46</strong>
+            <small>Plan de référence</small>
+          </article>
+          <article class="stat-card green">
+            <span>Places occupées</span>
+            <strong id="statOccupied">0</strong>
+            <small>Occupation instantanée</small>
+          </article>
+          <article class="stat-card sand">
+            <span>Places libres</span>
+            <strong id="statFree">0</strong>
+            <small>Disponibilité restante</small>
+          </article>
+          <article class="stat-card violet">
+            <span>Fiches complètes</span>
+            <strong id="statComplete">0%</strong>
+            <small>Qualité des données</small>
+          </article>
+        </section>
+
+        <section id="dashboardTab" class="tab-panel active">
+          <div class="dashboard-grid">
+            <section class="panel-surface main-panel plan-hub">
+              <div class="panel-head sticky-mobile-head plan-hub-head">
+                <div>
+                  <h3>Plan du site — 46 emplacements (n° 1 à 46)</h3>
+                  <p>3 rangées sur le plan : 18 (bas), 18 (milieu), 10 (haut). Survolez une place pour le détail.</p>
+                </div>
+                <div class="plan-toolbar">
+                  <div class="plan-view-toggle" role="group" aria-label="Mode d’affichage du plan">
+                    <button type="button" id="planMapViewBtn" class="plan-view-btn active" data-plan-view="map">Plan aérien</button>
+                    <button type="button" id="planGridViewBtn" class="plan-view-btn" data-plan-view="grid">Grille</button>
+                  </div>
+                  <div class="legend-row">
+                    <span class="legend-pill free">Libre</span>
+                    <span class="legend-pill occupied">Occupé</span>
+                    <span class="legend-pill selected">Sélectionné</span>
+                    <span class="legend-pill plan-status-maint">Maintenance</span>
+                  </div>
+                </div>
+              </div>
+
+              <button type="button" id="openPlanFullscreenBtn" class="primary-button wide open-plan-fullscreen-btn">
+                Afficher le plan
+              </button>
+              <div id="sitePlanAnchor" class="site-plan-anchor" hidden></div>
+
+              <div id="sitePlanSection" class="site-plan-section">
+                <div id="sitePlanMap" class="site-plan-map" aria-label="Plan interactif des emplacements CNH"></div>
+              </div>
+              <div id="zoneFocusBar" class="zone-focus-bar hidden">
+                <div class="zone-focus-info">
+                  <strong id="zoneFocusTitle">—</strong>
+                  <span id="zoneFocusMeta" class="zone-focus-meta">—</span>
+                </div>
+                <div class="zone-focus-actions">
+                  <button type="button" id="zoneFocusAllBtn" class="ghost-button small-button">Toutes les zones</button>
+                  <button type="button" id="zoneFocusGridBtn" class="secondary-button small-button">Passer en grille</button>
+                </div>
+              </div>
+
+              <div id="zonesBoard" class="zones-board"></div>
+            </section>
+          </div>
+        </section>
+
+        <section id="fleetTab" class="tab-panel">
+          <div class="panel-surface">
+            <div class="panel-head sticky-mobile-head fleet-head">
+              <div>
+                <h3>Registre des bateaux</h3>
+                <p>Recherche dynamique, filtres, édition rapide et accès direct à l’emplacement.</p>
+              </div>
+              <div class="view-mode-toggle" role="group" aria-label="Mode d'affichage">
+                <button id="cardModeButton" class="mode-toggle-button" type="button">Cartes</button>
+                <button id="compactModeButton" class="mode-toggle-button" type="button">Compact</button>
+              </div>
+            </div>
+
+            <div class="toolbar-grid sticky-toolbar-mobile">
+              <div class="field-group grow">
+                <label for="searchInput">Recherche</label>
+                <input id="searchInput" type="search" placeholder="Nom du bateau, propriétaire, licence, téléphone..." />
+              </div>
+              <div class="field-group">
+                <label for="zoneFilter">Zone</label>
+                <select id="zoneFilter"></select>
+              </div>
+              <div class="field-group">
+                <label for="statusFilter">Statut</label>
+                <select id="statusFilter">
+                  <option value="all">Tous les statuts</option>
+                  <option value="actif">Actif</option>
+                  <option value="hivernage">Hivernage</option>
+                  <option value="maintenance">Maintenance</option>
+                  <option value="archive">Archivé</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="mobile-swipe-help">
+              <span>← swipe gauche : actions</span>
+              <span>swipe droite : localiser →</span>
+            </div>
+
+            <div id="boatGrid" class="boat-grid"></div>
+          </div>
+        </section>
+
+        <section id="adminTab" class="tab-panel admin-only">
+          <div class="admin-grid">
+            <article class="panel-surface">
+              <div class="panel-head compact-head">
+                <div>
+                  <h3>Sécurité</h3>
+                  <p>Gestion du compte actuel et mot de passe.</p>
+                </div>
+              </div>
+              <div class="admin-card-stack">
+                <div class="mini-card large-card">
+                  <span class="mini-label">Compte connecté</span>
+                  <strong id="accountCardName">—</strong>
+                  <p id="accountCardEmail">—</p>
+                  <div class="chip-row">
+                    <span id="accountRoleChip" class="chip">—</span>
+                    <span id="accountPasswordChip" class="chip">—</span>
+                  </div>
+                </div>
+                <button id="openPasswordModalButton" class="primary-button">🔐 Mots de passe</button>
+              </div>
+            </article>
+
+          </div>
+        </section>
+      </main>
+
+
+      <div
+        id="planFullscreen"
+        class="plan-fullscreen hidden"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="planFullscreenTitle"
+        aria-hidden="true"
+      >
+        <header class="plan-fullscreen-head">
+          <div>
+            <p class="eyebrow">Plan du site</p>
+            <h2 id="planFullscreenTitle">46 emplacements</h2>
+          </div>
+          <div class="plan-fullscreen-actions" aria-label="Menu mobile">
+            <button type="button" id="fsMenuBtn" class="fullscreen-hamburger" aria-label="Ouvrir le menu mobile" aria-expanded="false">
+              <span></span>
+              <span></span>
+              <span></span>
+            </button>
+            <div id="mobileActionMenu" class="mobile-action-menu hidden" aria-label="Actions mobile">
+              <button type="button" id="fsRefreshBtn" class="secondary-button small-button">🔄 Synchroniser</button>
+              <button type="button" id="fsExcelBtn" class="secondary-button small-button">📊 Excel</button>
+              <button type="button" id="fsGoogleSheetsBtn" class="secondary-button small-button">🟢 Google Sheets</button>
+              <button type="button" id="fsExportBtn" class="secondary-button small-button mobile-json-action">⬇️ JSON</button>
+              <button type="button" id="fsImportBtn" class="secondary-button small-button manage-only mobile-json-action">⬆️ Import JSON</button>
+              <input id="fsImportInput" type="file" accept="application/json" hidden />
+              <button type="button" id="fsNewBoatBtn" class="primary-button small-button manage-only">＋ Nouvelle fiche</button>
+              <button type="button" id="fsFleetBtn" class="secondary-button small-button debugger-only">⛵ Bateaux</button>
+              <button type="button" id="fsPasswordsBtn" class="secondary-button small-button admin-only">🔐 Mots de passe</button>
+              <button type="button" id="fsAdminBtn" class="secondary-button small-button debugger-only">⚙️ Administration</button>
+              <button type="button" id="fsLogoutBtn" class="ghost-button small-button">🚪 Déconnexion</button>
+            </div>
+          </div>
+          <button type="button" id="closePlanFullscreenBtn" class="plan-fullscreen-close" aria-label="Réduire le plan">×</button>
+        </header>
+        <div id="planFullscreenBody" class="plan-fullscreen-body"></div>
+      </div>
+
+      <nav class="bottom-nav" aria-label="Navigation mobile">
+        <button class="bottom-nav-button active" data-tab-target="dashboardTab">
+          <span>🗺️</span>
+          <small>Plan</small>
+        </button>
+        <button class="bottom-nav-button" data-tab-target="fleetTab">
+          <span>⛵</span>
+          <small>Bateaux</small>
+        </button>
+        <button class="bottom-nav-button admin-only" data-tab-target="adminTab">
+          <span>🔐</span>
+          <small>Admin</small>
+        </button>
+      </nav>
+
+      <button id="floatingAddButton" class="floating-add-button manage-only" aria-label="Créer une fiche bateau">＋</button>
+      <button id="mobileExcelButton" class="mobile-excel-button" type="button">Excel</button>
+    </div>
+
+    <div id="boatModal" class="modal-shell hidden" aria-hidden="true">
+      <div class="modal-backdrop" data-close-modal="boatModal"></div>
+      <div class="modal-card large-modal phone-sheet">
+        <div class="modal-head sticky-modal-head">
+          <div>
+            <p class="eyebrow">Fiche bateau</p>
+            <h3 id="boatModalTitle">Nouvelle fiche</h3>
+            <p class="subtle-text">Version pensée smartphone : sections claires, champs groupés et actions fixes en bas.</p>
+          </div>
+          <button class="icon-button" data-close-modal="boatModal" aria-label="Fermer">×</button>
+        </div>
+
+        <form id="boatForm" class="boat-form smartphone-form" autocomplete="off">
+          <input id="boatId" type="hidden" />
+          <input id="boatPhotoData" type="hidden" />
+
+          <div class="modal-layout">
+            <section class="photo-side">
+              <img id="boatPhotoPreview" class="boat-photo-preview" src="assets/placeholder-boat.svg" onerror="this.onerror=null;this.src=window.CNH_PLACEHOLDER_BOAT || '';" alt="Aperçu bateau" />
+              <div class="photo-buttons manage-only">
+                <label for="boatPhotoInput" class="secondary-button clickable">Ajouter une photo</label>
+                <input id="boatPhotoInput" type="file" accept="image/*" hidden />
+                <button id="removeBoatPhotoButton" type="button" class="ghost-button">Retirer</button>
+              </div>
+            </section>
+
+            <section class="form-side">
+              <div class="form-section-grid">
+                <section class="form-section">
+                  <div class="form-section-title">
+                    <h4>Identité du bateau</h4>
+                    <p>Ce qui permet d’identifier rapidement l’embarcation.</p>
+                  </div>
+                  <div class="form-grid section-body">
+                    <div class="field-group full-span">
+                      <label for="boatName">Nom du bateau</label>
+                      <input id="boatName" autocomplete="off" type="text" />
+                    </div>
+                    <div class="field-group">
+                      <label for="licenceNumber">N° de licence</label>
+                      <input id="licenceNumber" autocomplete="off" type="text" />
+                    </div>
+                    <div class="field-group">
+                      <label for="registrationNumber">Immatriculation</label>
+                      <input id="registrationNumber" autocomplete="off" type="text" />
+                    </div>
+                    <div class="field-group">
+                      <label for="boatType">Type de bateau</label>
+                      <input id="boatType" autocomplete="off" type="text" />
+                    </div>
+                    <div class="field-group">
+                      <label for="boatStatus">Statut</label>
+                      <select id="boatStatus">
+                        <option value="actif">Actif</option>
+                        <option value="hivernage">Hivernage</option>
+                        <option value="maintenance">Maintenance</option>
+                        <option value="archive">Archivé</option>
+                      </select>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="form-section">
+                  <div class="form-section-title">
+                    <h4>Propriétaire</h4>
+                    <p>Coordonnées directes du membre ou du responsable.</p>
+                  </div>
+                  <div class="form-grid section-body">
+                    <div class="field-group">
+                      <label for="ownerName">Propriétaire</label>
+                      <input id="ownerName" autocomplete="off" type="text" />
+                    </div>
+                    <div class="field-group">
+                      <label for="ownerPhone">Téléphone</label>
+                      <input id="ownerPhone" autocomplete="off" type="tel" />
+                    </div>
+                    <div class="field-group">
+                      <label for="ownerEmail">Email</label>
+                      <input id="ownerEmail" autocomplete="off" type="email" />
+                    </div>
+                    <div class="field-group">
+                      <label for="emergencyContact">Contact d’urgence</label>
+                      <input id="emergencyContact" autocomplete="off" type="text" />
+                    </div>
+                  </div>
+                </section>
+
+                <section class="form-section">
+                  <div class="form-section-title">
+                    <h4>Emplacement</h4>
+                    <p>Affectation de la place et dimensions du bateau.</p>
+                  </div>
+                  <div class="form-grid section-body">
+                    <div class="field-group">
+                      <label for="zoneSelect">Zone</label>
+                      <select id="zoneSelect"></select>
+                    </div>
+                    <div class="field-group">
+                      <label for="slotSelect">Emplacement (n° 1–46)</label>
+                      <select id="slotSelect"></select>
+                    </div>
+                    <div class="field-group">
+                      <label for="lengthInput">Longueur (m)</label>
+                      <input id="lengthInput" type="number" min="0" step="0.1" />
+                    </div>
+                    <div class="field-group">
+                      <label for="widthInput">Largeur (m)</label>
+                      <input id="widthInput" type="number" min="0" step="0.1" />
+                    </div>
+                  </div>
+                </section>
+
+                <section class="form-section">
+                  <div class="form-section-title">
+                    <h4>Compléments</h4>
+                    <p>Informations utiles pour l’équipe du club.</p>
+                  </div>
+                  <div class="form-grid section-body">
+                    <div class="field-group full-span">
+                      <label for="equipmentInput">Équipements / infos utiles</label>
+                      <input id="equipmentInput" autocomplete="off" type="text" />
+                    </div>
+                    <div class="field-group full-span">
+                      <label for="notesInput">Notes</label>
+                      <textarea id="notesInput" autocomplete="off" rows="5"></textarea>
+                    </div>
+                  </div>
+                </section>
+              </div>
+            </section>
+          </div>
+
+          <div class="modal-actions sticky-modal-actions">
+            <button type="submit" class="primary-button manage-only">Enregistrer</button>
+            <button id="duplicateBoatButton" type="button" class="secondary-button manage-only">Dupliquer</button>
+            <button id="deleteBoatButton" type="button" class="ghost-button danger-button manage-only">Supprimer</button>
+            <button type="button" class="ghost-button" data-close-modal="boatModal">Fermer</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div id="passwordModal" class="modal-shell hidden" aria-hidden="true">
+      <div class="modal-backdrop"></div>
+      <div class="modal-card password-modal-card">
+        <div class="modal-head">
+          <div>
+            <p class="eyebrow">Sécurité</p>
+            <h3>Modifier les mots de passe</h3>
+            <p id="passwordModalText" class="subtle-text">
+              Compte administrateur : modifiez seulement le ou les mots de passe souhaités. Les anciens mots de passe sont affichés si disponibles. Le mot de passe debug/super admin n’est pas modifiable.
+            </p>
+          </div>
+        </div>
+
+        <form id="passwordForm" class="stack-form">
+          <div class="field-group">
+            <label for="readonlyPasswordInput">Mot de passe consultation</label>
+            <input id="readonlyPasswordInput" type="text" autocomplete="off" minlength="3" placeholder="Mot de passe consultation" />
+          </div>
+          <div class="field-group">
+            <label for="managerPasswordInput">Mot de passe modification</label>
+            <input id="managerPasswordInput" type="text" autocomplete="off" minlength="3" placeholder="Mot de passe modification" />
+          </div>
+          <div class="field-group">
+            <label for="adminPasswordInput">Mot de passe administration</label>
+            <input id="adminPasswordInput" type="text" autocomplete="off" minlength="4" placeholder="Mot de passe administration" />
+          </div>
+          <button type="submit" class="primary-button wide">Enregistrer les changements</button>
+          <button type="button" class="ghost-button wide" data-close-modal="passwordModal">Fermer</button>
+        </form>
+      </div>
+    </div>
+
+    <script src="config.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
