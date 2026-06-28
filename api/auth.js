@@ -49,12 +49,17 @@ function verifyToken(token) {
   try { const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')); return parsed.role ? parsed : null; } catch (_) { return null; }
 }
 async function readJsonBlob() {
-  const result = await list({ prefix: KEY, limit: 1 });
-  const blob = result.blobs.find((item) => item.pathname === KEY) || result.blobs[0];
-  if (!blob?.url) return null;
-  const response = await fetch(`${blob.url}?t=${Date.now()}`, { cache: 'no-store' });
-  if (!response.ok) return null;
-  return response.json();
+  try {
+    const result = await list({ prefix: KEY, limit: 1 });
+    const blob = result.blobs.find((item) => item.pathname === KEY) || result.blobs[0];
+    if (!blob?.url) return null;
+    const response = await fetch(`${blob.url}?t=${Date.now()}`, { cache: 'no-store' });
+    if (!response.ok) return null;
+    return response.json();
+  } catch (error) {
+    // Si Vercel Blob est vide ou pas encore prêt, on revient aux mots de passe par défaut.
+    return null;
+  }
 }
 function buildRecordFromPasswords(passwords) {
   return {

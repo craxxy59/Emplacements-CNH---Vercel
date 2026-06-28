@@ -14,12 +14,16 @@ function jsonResponse(res, status, body) {
 }
 
 async function readJsonBlob() {
-  const result = await list({ prefix: KEY, limit: 1 });
-  const blob = result.blobs.find((item) => item.pathname === KEY) || result.blobs[0];
-  if (!blob?.url) return DEFAULT_DATA;
-  const response = await fetch(`${blob.url}?t=${Date.now()}`, { cache: 'no-store' });
-  if (!response.ok) return DEFAULT_DATA;
-  return response.json();
+  try {
+    const result = await list({ prefix: KEY, limit: 1 });
+    const blob = result.blobs.find((item) => item.pathname === KEY) || result.blobs[0];
+    if (!blob?.url) return DEFAULT_DATA;
+    const response = await fetch(`${blob.url}?t=${Date.now()}`, { cache: 'no-store' });
+    if (!response.ok) return DEFAULT_DATA;
+    return response.json();
+  } catch (error) {
+    return DEFAULT_DATA;
+  }
 }
 
 module.exports = async (req, res) => {
