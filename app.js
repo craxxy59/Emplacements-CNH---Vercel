@@ -143,27 +143,28 @@
   }
 
   function saveLocalData() {
+    const fullData = { boats: state.boats, profiles: state.profiles };
+    const lightData = { boats: state.boats.map(makeLightBoat), profiles: state.profiles };
+
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ boats: state.boats, profiles: state.profiles }));
+      const fullJson = JSON.stringify(fullData);
+      // Les photos restent dans l'état de l'app et sont envoyées à Vercel.
+      // En local, si le paquet devient trop gros, on garde une copie légère sans photos.
+      const jsonForLocal = fullJson.length > 2500000 ? JSON.stringify(lightData) : fullJson;
+      localStorage.setItem(STORAGE_KEY, jsonForLocal);
       state.localStorageWarned = false;
       return true;
     } catch (error) {
       try {
-        // Secours : les grosses photos base64 peuvent remplir le stockage local du téléphone.
-        // On garde les données importantes en local, mais sans les photos lourdes.
-        const lightData = {
-          boats: state.boats.map(makeLightBoat),
-          profiles: state.profiles
-        };
+        // Certains navigateurs refusent d'écraser une grosse ancienne sauvegarde.
+        // On supprime l'ancienne copie locale puis on écrit une sauvegarde légère.
+        localStorage.removeItem(STORAGE_KEY);
         localStorage.setItem(STORAGE_KEY, JSON.stringify(lightData));
-        if (!state.localStorageWarned) {
-          toast('Stockage local presque plein : données gardées, photos synchronisées sur Vercel.', 'error');
-          state.localStorageWarned = true;
-        }
+        state.localStorageWarned = false;
         return true;
       } catch (_) {
         if (!state.localStorageWarned) {
-          toast('Stockage local plein : synchronisation Vercel uniquement.', 'error');
+          toast('Mémoire locale pleine : données envoyées à Vercel, vide le cache du site si ce message revient.', 'error');
           state.localStorageWarned = true;
         }
         return false;
