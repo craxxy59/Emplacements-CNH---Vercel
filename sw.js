@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cnh-pwa-v1.0.26-secure';
+const CACHE_NAME = 'cnh-pwa-v1.0.28-strict';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
